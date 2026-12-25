@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Mark <84032305+it-koncept@users.noreply.github.com>
+# Part of https://github.com/it-koncept/ws2300-esphome
+# ============================================================================
+# Technoline WS-2300-15 wind sensor (speed + direction) on ESPHome
+#
+# Requires the "components/" folder next to this file (see README.md).
+# Adjust pin and board to your setup, then run:
+#   esphome compile ws2300-example.yaml
+#   esphome upload  ws2300-example.yaml
+# ============================================================================
+
+esphome:
+  name: ws2300-wind
+  friendly_name: WS2300-15 Wind
+
+# Loads the local ws2300 component from the "components/" folder next to this file:
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [ws2300]
+
+# --- Board: ESP32 (generic). For ESP8266 (e.g. Wemos D1 mini) replace the
+#     esp32 block with the esp8266 block below.
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+# --- For ESP8266 instead of the esp32 block above:
+# esp8266:
+#   board: d1_mini
+
+wifi:
+  ssid: "YOUR_WIFI"           # <- change to your wifi
+  password: "YOUR_PASSWORD"   # <- change to your password
+  # To use secrets.yaml instead, replace the two lines with:
+  #   ssid: !secret wifi_ssid
+  #   password: *** wifi_password
+
+# API without encryption key (fine for compile tests). For production:
+#   api:
+#     encryption:
+#       key: "<32-byte base64 key from the esphome wizard>"
+api:
+
+ota:
+  - platform: esphome
+
+# Uncomment to see raw bits when troubleshooting (see README):
+# logger:
+#   level: VERBOSE
+
+# --- Wind sensor ------------------------------------------------------------
+# Wiring (see README for details):
+#   Data (brown/black)  -> GPIO14 (external 10k pull-up to 3.3V recommended)
+#   +3.3V (red)         -> 3.3V
+#   GND (yellow)        -> GND
+#   DTR (green)         -> GND (transmit trigger; see README)
+sensor:
+  - platform: ws2300
+    id: ws2300_sensor
+    pin:
+      number: GPIO14
+      # mode: INPUT_PULLUP  # internal pull-up works if no external one is fitted
+    # protocol: ws2300      # default: 25-bit ws2300 frame.
+    #                       # Try "protocol: tx20" if the native one doesn't work.
+    # invert_signal: false  # set true if the signal is inverted externally
+    wind_speed:
+      name: "Wind speed"
+      id: wind_speed
+    wind_direction_degrees:
+      name: "Wind direction"
+      id: wind_direction
+
+# Text sensor with the cardinal direction (N, NNE, ...) from the same sensor:
+text_sensor:
+  - platform: template
+    name: "Wind direction (text)"
+    update_interval: 5s
+    lambda: |-
+      return id(ws2300_sensor).get_wind_cardinal_direction();
